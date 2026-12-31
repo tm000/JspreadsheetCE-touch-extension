@@ -1,7 +1,7 @@
 // まだ直していない不具合。「正しくはこう動くはず」を書いてあり、今は失敗するのが期待どおり。
 // 直すとこのファイルのテストが赤くなるので、test.fail を test に変えて普通のテストにする。
 // 番号は tests/README.md の一覧と同じ。
-const { test, expect, Sheet, createSheet, createSpreadsheet, table, widths, center, touch, line, tap, tapOutside, longPress, dragBy } = require('./support/helpers');
+const { test, expect, Sheet, createSheet, createSpreadsheet, table, widths, center, touch, line, tap, tapOutside, longPress, dragBy, scrollPage } = require('./support/helpers');
 
 const small = () => ({ data: table(4, 4), columns: widths(4) });
 const scrolling = { data: table(10, 60), worksheet: { tableOverflow: true, tableWidth: '340px', tableHeight: '300px' } };
@@ -17,7 +17,7 @@ async function createWithMenu(page, items) {
 
 test.fail('1 ページをスクロールして見出しが画面の上に張り付いているときも、ハンドルが選んだセルの角に出る @touch', async ({ page }) => {
 	const sheet = await createSheet(page, { data: table(4, 60), options: quiet });
-	await page.evaluate(() => window.scrollTo(0, 300));
+	await scrollPage(page, 300);
 	await sheet.tap('B20');
 	await sheet.expectSelected('B20');
 	await sheet.expectHandlesOn('B20');

@@ -19,7 +19,9 @@ const test = (device ? base.extend(device.fixtures) : base).extend({
 	}, { auto: true }],
 });
 
+/** 要素の中央の座標。まだ出ていなければ、出るまで待つ */
 async function center(locator) {
+	await expect(locator).toBeVisible();
 	const box = await locator.boundingBox();
 	return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
@@ -38,6 +40,12 @@ async function dragBy(page, locator, dx, dy, steps = 20) {
 
 /** 表の外をタップする */
 const tapOutside = (page) => tap(page, page.locator('#outside'));
+
+/** ページを縦にスクロールし、画面が落ち着くまで待つ */
+async function scrollPage(page, top) {
+	await page.evaluate((y) => window.scrollTo(0, y), top);
+	await page.waitForTimeout(500);
+}
 
 /** 'B3' → { x: 1, y: 2 } */
 function coords(name) {
@@ -218,5 +226,5 @@ async function createSheet(page, { data = table(4, 6), columns, worksheet = {}, 
 }
 
 module.exports = {
-	test, expect, Sheet, createSheet, createSpreadsheet, table, widths, center, touch, line, tap, tapOutside, longPress, dragBy,
+	test, expect, Sheet, createSheet, createSpreadsheet, table, widths, center, touch, line, tap, tapOutside, longPress, dragBy, scrollPage,
 };

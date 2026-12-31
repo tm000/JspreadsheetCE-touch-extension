@@ -28,6 +28,7 @@ test.describe('アイコンの並び（icon、既定） @touch', () => {
 		await expect.poll(() => sheet.firstColumn()).toEqual(['A1', '', 'A2', 'A3']);
 		await expect(sheet.menu).toBeHidden();
 
+		await page.waitForTimeout(500); // 続けて触れて、ダブルタップ（編集）にならないようにする
 		await sheet.tap('A1');
 		await sheet.expectMenuOnScreen();
 		await tap(page, sheet.menuItem(ICON.insertAfter));
@@ -73,6 +74,7 @@ test.describe('アイコンの並び（icon、既定） @touch', () => {
 			await sheet.expectMenuOnScreen();
 			await tap(page, sheet.menuItem(ICON.close));
 			await expect(sheet.menu).toBeHidden();
+			await page.waitForTimeout(500);
 		}
 	});
 });
