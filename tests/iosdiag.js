@@ -24,23 +24,29 @@ const g = {
 	twenty16: () => [mv(100, 200, 0), down, pause(50), ...pts(20).map((p) => mv(...p, 16)), up],
 	twenty16pause: () => [mv(100, 200, 0), down, pause(50), ...pts(20).map((p) => mv(...p, 16)), pause(200), up, pause(50)],
 };
+const del = () => req('DELETE', `/session/${id}/actions`);
+const lifts = {
+	pause150: async () => { await sleep(150); await act([pause(0)]); },
+	del150: async () => { await sleep(150); await del(); },
+	up150: async () => { await sleep(150); await act([up]); },
+	pause0: () => act([pause(0)]),
+	del0: del,
+};
 (async () => {
 	spawn('node', ['tests/support/server.js', '4173'], { stdio: 'inherit' }); await start();
-	for (const page of ['plain', 'prevent', 'hide']) for (const name of Object.keys(g)) for (const n of [1, 2, 3]) {
-		const step = async (label, f) => { const t = Date.now(); try { const r = await f(); out.push(label + ' ' + (Date.now() - t) + 'ms' + (r ? ' ' + r : '')); } catch (x) { out.push(label + ' FAIL'); throw x; } };
-		const out = [];
+	const sum = {};
+	for (const n of [1, 2, 3, 4, 5]) for (const lift of Object.keys(lifts)) for (const name of ['tap', 'long', 'five50', 'twenty16']) {
+		const out = []; const key = lift + ' ' + name; sum[key] = sum[key] || [];
+		const step = async (label, f) => { const t = Date.now(); try { const r = await f(); out.push(label + ' ' + (Date.now() - t) + 'ms' + (r ? ' ' + r : '')); return r; } catch (x) { out.push(label + ' FAIL'); throw x; } };
 		try {
 			await req('POST', `/session/${id}/url`, { url: 'http://localhost:4173/tests/support/fixture.html' });
-			await js(`document.body.innerHTML='<div id=a style="position:absolute;left:80px;top:180px;width:60px;height:60px;background:red"></div><div style="height:3000px"></div>';window.log=[];const a=document.getElementById('a');for(const t of ['touchstart','touchmove','touchend','touchcancel','click'])addEventListener(t,e=>{if(t!=='touchmove'||log[log.length-1]!=='m')log.push(t==='touchmove'?'m':t.replace('touch','')+(e.touches&&e.touches[0]?Math.round(e.touches[0].clientX):''));},true);if('${page}'!=='plain')a.addEventListener('touchmove',e=>{e.preventDefault();if('${page}'==='hide')a.style.display='none';},{passive:false});`);
-			await step('gesture', () => act(g[name]()));
-			await step('log', () => js('return log.splice(0).join(" ")+" y="+scrollY'));
+			await js(`document.body.innerHTML='<div id=a style="position:absolute;left:80px;top:180px;width:60px;height:60px;background:red"></div><div style="height:3000px"></div>';window.log=[];const a=document.getElementById('a');for(const t of ['touchstart','touchmove','touchend','touchcancel','mousedown','mouseup','click'])addEventListener(t,e=>{if(t!=='touchmove'||log[log.length-1]!=='m')log.push(t==='touchmove'?'m':t.replace('touch','')+(e.touches&&e.touches[0]?Math.round(e.touches[0].clientX):''));},true);a.addEventListener('touchmove',e=>{e.preventDefault();a.style.display='none';},{passive:false});`);
+			await step('g', () => act(g[name]()));
+			await step('lift', lifts[lift]);
 			await sleep(400);
-			await step('log2', () => js('return log.splice(0).join(" ")+" y="+scrollY'));
-			await step('tap', () => act([mv(250, 300, 0), down, up]));
-			await sleep(400);
-			await step('log3', () => js('return log.splice(0).join(" ")+" y="+scrollY'));
-			console.log('DIAG', page, name, n, out.join(' | '));
-		} catch (x) { console.log('DIAG', page, name, n, out.join(' | '), x.message); await start(); }
+			sum[key].push((await step('log', () => js('return log.splice(0).join(" ")+" y="+scrollY'))));
+		} catch (x) { sum[key].push('HANG'); console.log('DIAG', key, n, out.join(' | '), x.message); await start(); }
 	}
+	for (const [k, v] of Object.entries(sum)) console.log('DIAG', k, JSON.stringify(v));
 	process.exit(0);
 })();
