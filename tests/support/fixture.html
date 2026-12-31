@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>jspreadsheet_touch_extension.js test page</title>
+	<script src="/node_modules/jspreadsheet-ce/dist/index.js"></script>
+	<script src="/node_modules/jsuites/dist/jsuites.js"></script>
+	<script src="/jspreadsheet_touch_extension.js"></script>
+	<link rel="stylesheet" href="/node_modules/jspreadsheet-ce/dist/jspreadsheet.css" type="text/css" />
+	<link rel="stylesheet" href="/node_modules/jsuites/dist/jsuites.css" type="text/css" />
+	<link rel="stylesheet" href="/jspreadsheet_touch_extension.css" type="text/css" />
+	<style>
+		body { margin: 0; }
+		#outside { height: 40px; background: #eee; }
+		#sheet1, #sheet2 { margin: 20px 10px; }
+	</style>
+</head>
+<body>
+	<!-- 表の外を押すための場所 -->
+	<div id="outside"></div>
+	<div id="sheet1"></div>
+	<div id="sheet2"></div>
+</body>
+</html>

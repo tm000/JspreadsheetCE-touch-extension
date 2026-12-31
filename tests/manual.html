@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>手で確かめるページ</title>
+	<script src="/node_modules/jspreadsheet-ce/dist/index.js"></script>
+	<script src="/node_modules/jsuites/dist/jsuites.js"></script>
+	<script src="/jspreadsheet_touch_extension.js"></script>
+	<link rel="stylesheet" href="/node_modules/jspreadsheet-ce/dist/jspreadsheet.css" type="text/css" />
+	<link rel="stylesheet" href="/node_modules/jsuites/dist/jsuites.css" type="text/css" />
+	<link rel="stylesheet" href="/jspreadsheet_touch_extension.css" type="text/css" />
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Material+Icons" />
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add_row_above,add_row_below,variable_remove" />
+	<style>
+		body { font-family: sans-serif; line-height: 1.6; margin: 16px; max-width: 720px; }
+		h2 { font-size: 1.1em; margin-top: 2em; }
+		label { display: block; margin: 8px 0; padding-left: 1.8em; text-indent: -1.8em; }
+		#log { background: #f4f4f4; font-size: 12px; height: 220px; overflow: auto; padding: 8px; white-space: pre-wrap; }
+	</style>
+</head>
+<body>
+	<p>自動テストでは確かめられない、本物の指での操作を確かめるページです。</p>
+	<h2>表1（icon、スクロールあり）</h2>
+	<div id="icon"></div>
+	<h2>表2（expand、スクロールなし）</h2>
+	<div id="expand"></div>
+
+	<h2>スマートフォンとタブレット</h2>
+	<label><input type="checkbox"> ハンドルが指で楽につかめる。隣のセルを押してしまわない</label>
+	<label><input type="checkbox"> ハンドルを動かすと、範囲が指に遅れずに付いてくる</label>
+	<label><input type="checkbox"> ハンドルを動かしている間、ページや表がいっしょに動かない</label>
+	<label><input type="checkbox"> アイコンが絵で出る（文字や四角にならない）</label>
+	<label><input type="checkbox"> 列と行の見出しをタップすると、幅と高さを変えるハンドルが出て動かせる</label>
+	<label><input type="checkbox"> 表を指ではじいてスクロールできる</label>
+	<label><input type="checkbox"> 2本の指で拡大したあとも、ハンドルがセルの角に出る</label>
+	<label><input type="checkbox"> 横向きに変えたあとも、ハンドルがセルの角に出る</label>
+	<label><input type="checkbox"> セルを長押しすると編集が始まり、キーボードが出る</label>
+	<label><input type="checkbox"> 長押ししたとき、スマートフォン自身の「コピー」「選択」などのメニューが邪魔をしない</label>
+	<label><input type="checkbox"> コピーのアイコンを押したあと、別のアプリに貼り付けられる</label>
+	<label><input type="checkbox"> 貼り付けのアイコンを押すと、別のアプリでコピーした文字が入る（同じWi-Fiから開いたときは、ブラウザの決まりで貼り付けのアイコンが出ない）</label>
+
+	<h2>画面に触れるPC</h2>
+	<label><input type="checkbox"> 指で選ぶとハンドルが出て、マウスに持ち替えると消える</label>
+	<label><input type="checkbox"> ペンでも同じように使える</label>
+
+	<h2>届いた操作の記録</h2>
+	<p>うまく動かないときは、この部分の画面写真があると原因を調べやすくなります。</p>
+	<div id="log"></div>
+
+	<script>
+		const rows = (n) => Array.from({ length: n }, (_, y) => ['A', 'B', 'C', 'D', 'E', 'F'].map((c) => c + (y + 1)));
+		const columns = Array.from({ length: 6 }, () => ({ width: 80 }));
+		jspreadsheet(document.getElementById('icon'), {
+			worksheets: [{ data: rows(40), columns, tableOverflow: true, tableWidth: '320px', tableHeight: '300px' }],
+			plugins: { touchPlugin: touchPlugin.plugin() },
+		});
+		jspreadsheet(document.getElementById('expand'), {
+			worksheets: [{ data: rows(6).map((row) => row.slice(0, 3)), columns: columns.slice(0, 3) }],
+			plugins: { touchPlugin: touchPlugin.plugin({ contextMenuMode: 'expand' }) },
+		});
+
+		const log = document.getElementById('log');
+		let last = '';
+		['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'contextmenu', 'scroll'].forEach((type) => {
+			document.addEventListener(type, (e) => {
+				if (e.target.type === 'checkbox' || log.contains(e.target)) return;
+				// 動かしている間に何度も届くものは、最初の1回だけ書く
+				if (type === last && (type === 'touchmove' || type === 'scroll')) return;
+				last = type;
+				const point = (e.changedTouches && e.changedTouches[0]) || e;
+				const name = e.target.id || (e.target.dataset && e.target.dataset.x ? `セル ${e.target.dataset.x},${e.target.dataset.y ?? '見出し'}` : '');
+				log.append(`${type} ${point.clientX === undefined ? '' : `(${Math.round(point.clientX)}, ${Math.round(point.clientY)})`} ${name}\n`);
+				log.scrollTop = log.scrollHeight;
+			}, true);
+		});
+	</script>
+</body>
+</html>
