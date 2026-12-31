@@ -182,22 +182,22 @@ const table = (columns, rows) => Array.from({ length: rows }, (_, y) => (
 const widths = (n, width = 80) => Array.from({ length: n }, () => ({ width }));
 
 /** テスト用のスプレッドシートを作る。関数を含む設定は、先に window.config に入れて useWindowConfig を付ける */
-async function createSpreadsheet(page, { id = 'sheet1', worksheets, options, config = {}, useWindowConfig } = {}) {
+async function createSpreadsheet(page, { id = 'sheet1', worksheets, options, config = {}, useWindowConfig, noPlugin } = {}) {
 	if (!page.url().includes('/fixture.html')) {
 		await page.goto('/tests/support/fixture.html');
 	}
-	await page.evaluate(async ({ id, worksheets, options, config, useWindowConfig }) => {
+	await page.evaluate(async ({ id, worksheets, options, config, useWindowConfig, noPlugin }) => {
 		const before = jspreadsheet.spreadsheet.length;
 		window.sheets = window.sheets || {};
 		window.sheets[id] = jspreadsheet(document.getElementById(id), {
 			...(useWindowConfig ? window.config : config),
 			worksheets,
-			plugins: { touchPlugin: touchPlugin.plugin(options) },
+			plugins: noPlugin ? {} : { touchPlugin: touchPlugin.plugin(options) },
 		});
 		while (jspreadsheet.spreadsheet.length === before) {
 			await new Promise((resolve) => setTimeout(resolve, 5));
 		}
-	}, { id, worksheets, options, config, useWindowConfig });
+	}, { id, worksheets, options, config, useWindowConfig, noPlugin });
 	return worksheets.map((_, i) => new Sheet(page, id, i));
 }
 
