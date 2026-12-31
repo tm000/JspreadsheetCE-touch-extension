@@ -187,3 +187,12 @@ test.fail('18 ハンドルを素早く動かして離しても、指の下の行
 	await touch(page, line(from, { x: from.x, y: last.y + last.height + 5 }, 9));
 	await sheet.expectSelected('A1:A20');
 });
+
+test.fail('19 スマートフォンの幅の画面で列の見出しのメニューを開いても、アイコンが画面に収まる @mouse', async ({ page }) => {
+	test.skip(process.env.JTE_SAFARI === 'mac', 'Safariは、ウィンドウをスマートフォンの幅まで狭くできない');
+	await page.setViewportSize({ width: 412, height: 800 });
+	const sheet = await createSheet(page);
+	const { x, y } = await center(sheet.column('C'));
+	await page.mouse.click(x, y, { button: 'right' });
+	await sheet.expectMenuOnScreen();
+});

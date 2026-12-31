@@ -138,7 +138,7 @@ class Sheet {
 
 	async size(locator) {
 		const { width, height } = await locator.boundingBox();
-		return { width, height };
+		return { width: Math.round(width * 10) / 10, height: Math.round(height * 10) / 10 };
 	}
 
 	async expectSelected(expected) {

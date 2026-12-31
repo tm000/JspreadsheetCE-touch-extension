@@ -10,20 +10,30 @@ permissions:
 
 jobs:
   windows:
-    name: Windows（Chrome・Edge・Firefox）
+    name: Windows（${{ matrix.name }}）
     runs-on: windows-latest
     timeout-minutes: 30
+    # 1つずつ順番に動かすと長くかかるので、ブラウザごとに分けて同時に動かす
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: chrome, name: Chrome }
+          - { project: edge, name: Edge }
+          - { project: firefox, name: Firefox }
+          - { project: chrome-phone, name: スマートフォンの設定にしたChrome }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx playwright install firefox
-      - run: npm test
+        if: matrix.project == 'firefox'
+      - run: npm test -- --project=${{ matrix.project }}
       # 失敗したときだけ、画面写真の付いた結果を残す（以下同じ）
       - uses: actions/upload-artifact@v4
         if: failure()
-        with: { name: report-windows, path: playwright-report/, retention-days: 7 }
+        with: { name: 'report-${{ matrix.project }}', path: playwright-report/, retention-days: 7 }
 
   # Macは空きを待つことがあるので、Macで動くものは1つにまとめる
   safari:

@@ -1,6 +1,6 @@
 // 本物のSafariを、Mac付属の safaridriver で動かすための橋渡し。
 // テストが使うPlaywrightの page と expect(locator) のうち、必要なものだけを同じ名前で用意する。
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 const { expect: baseExpect } = require('@playwright/test');
 
 const DRIVER = 'http://localhost:4445';
@@ -20,6 +20,10 @@ class SafariSession {
 	static async start(ios) {
 		const session = new SafariSession();
 		session.ios = ios;
+		if (ios) {
+			// 前の接続が途中で切れていると、シミュレータのSafariが次の接続を断るので、終わらせておく
+			spawnSync('xcrun', ['simctl', 'terminate', 'booted', 'com.apple.mobilesafari'], { stdio: 'ignore', timeout: 30_000 });
+		}
 		session.driver = spawn('safaridriver', ['-p', '4445'], { stdio: 'inherit' });
 		for (let i = 1; ; i++) {
 			try {
@@ -40,8 +44,12 @@ class SafariSession {
 		// iPhoneシミュレータは起動した直後だとつながらないことがあるので、つながるまでやり直す
 		let created;
 		for (let i = 1; !created; i++) {
-			created = await session.request('POST', '/session', { capabilities: { alwaysMatch: capabilities } })
-				.catch((e) => { if (i === 4) throw e; });
+			created = await session.request('POST', '/session', { capabilities: { alwaysMatch: capabilities } }, 240_000)
+				.catch((e) => {
+					if (i < 4) return;
+					session.driver.kill('SIGKILL');
+					throw e;
+				});
 		}
 		session.id = created.sessionId;
 		const c = created.capabilities;
@@ -51,13 +59,21 @@ class SafariSession {
 		return session;
 	}
 
-	async request(method, path, body) {
-		const res = await fetch(DRIVER + path, {
-			method,
-			headers: { 'Content-Type': 'application/json' },
-			body: method === 'GET' || method === 'DELETE' ? undefined : JSON.stringify(body || {}),
-		});
-		const { value } = await res.json();
+	/** ms ミリ秒たっても返事がなければ、Safariが止まったとみなす */
+	async request(method, path, body, ms = 45_000) {
+		let value;
+		try {
+			const res = await fetch(DRIVER + path, {
+				method,
+				headers: { 'Content-Type': 'application/json' },
+				body: method === 'GET' || method === 'DELETE' ? undefined : JSON.stringify(body || {}),
+				signal: AbortSignal.timeout(ms),
+			});
+			({ value } = await res.json());
+		} catch (e) {
+			this.broken = true;
+			throw e;
+		}
 		if (value && value.error) throw new Error(`${method} ${path}: ${value.error} ${value.message}`);
 		return value;
 	}
@@ -67,9 +83,10 @@ class SafariSession {
 	}
 
 	async stop() {
-		await this.request('DELETE', `/session/${this.id}`).catch(() => {});
+		if (!this.broken) await this.request('DELETE', `/session/${this.id}`).catch(() => {});
+		if (this.driver.exitCode !== null || this.driver.signalCode) return;
 		const exited = new Promise((resolve) => this.driver.once('exit', resolve));
-		this.driver.kill();
+		this.driver.kill(this.broken ? 'SIGKILL' : 'SIGTERM');
 		await exited;
 	}
 }
@@ -298,21 +315,36 @@ const expect = new Proxy(baseExpect, {
 	apply: (target, self, args) => (args[0] instanceof SafariLocator ? expectLocator(args[0]) : target(...args)),
 });
 
-/** page をSafariに置き換える */
+/**
+ * page をSafariに置き換える。Safariとの接続は使い回し、途中で止まったら次のテストでつなぎ直す。
+ * つながらない、止まったという失敗は、known-issues.spec.js の「失敗するのが期待どおり」に数えない。
+ */
 const fixtures = {
 	safari: [async ({}, use) => {
-		const session = await SafariSession.start(process.env.JTE_SAFARI === 'ios');
-		await use(session);
-		await session.stop();
-	}, { scope: 'worker', timeout: 600_000 }],
-	page: async ({ safari }, use, testInfo) => {
-		const page = new SafariPage(safari);
+		const holder = {};
+		await use(holder);
+		if (holder.session) await holder.session.stop();
+	}, { scope: 'worker', timeout: 120_000 }],
+	page: [async ({ safari }, use, testInfo) => {
+		const { expectedStatus } = testInfo;
+		testInfo.expectedStatus = 'passed';
+		if (safari.session && safari.session.broken) {
+			await safari.session.stop();
+			safari.session = null;
+		}
+		if (!safari.session) safari.session = await SafariSession.start(process.env.JTE_SAFARI === 'ios');
+		const page = new SafariPage(safari.session);
 		await page.goto('about:blank');
+		testInfo.expectedStatus = expectedStatus;
 		await use(page);
+		if (safari.session.broken) {
+			testInfo.expectedStatus = 'passed';
+			throw new Error('テストの途中でSafariが止まった');
+		}
 		if (testInfo.status !== testInfo.expectedStatus) {
 			await testInfo.attach('screenshot', { body: await page.screenshot(), contentType: 'image/png' });
 		}
-	},
+	}, { timeout: 600_000 }],
 };
 
 module.exports = { expect, fixtures };
