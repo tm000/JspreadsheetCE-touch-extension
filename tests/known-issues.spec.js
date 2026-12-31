@@ -69,8 +69,8 @@ test.fail('5 メニューが出ていても、右下のハンドルをつかめ�
 	const sheet = await createSheet(page);
 	await sheet.tap('A1');
 	await sheet.expectMenuOnScreen();
-	await sheet.dragHandle(sheet.bottomRight, 'B3');
-	await sheet.expectSelected('A1:B3');
+	const touched = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y).id, await center(sheet.bottomRight));
+	expect(touched, 'ハンドルの中央に触れたときに反応するもの').toBe('selHandleBR');
 });
 
 test.fail('6 指で表をスクロールしただけでは、メニューが出ない @touch', async ({ page }) => {

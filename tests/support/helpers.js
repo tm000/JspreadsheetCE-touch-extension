@@ -168,6 +168,13 @@ class Sheet {
 	/** メニューが画面からはみ出していないこと。幅の狭い画面では、jSuitesの枠線の分（2px）だけ出る */
 	async expectMenuOnScreen() {
 		await expect(this.menu).toBeVisible();
+		// 幅の狭い画面では、メニューが下からすべって出てくる。止まるまで待たないと、項目を押しそこなう
+		await expect.poll(async () => {
+			const before = await this.menu.boundingBox();
+			await this.page.waitForTimeout(100);
+			const after = await this.menu.boundingBox();
+			return !!before && !!after && before.x === after.x && before.y === after.y;
+		}, { message: 'メニューの動きが止まっている' }).toBe(true);
 		await expect.poll(async () => {
 			const box = await this.menu.boundingBox();
 			const view = await this.page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }));

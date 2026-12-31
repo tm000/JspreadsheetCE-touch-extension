@@ -20,6 +20,7 @@ test.describe('ハンドルの位置 @touch', () => {
 	test('選んだあとにスクロールしても、角から離れない', async ({ page }) => {
 		const sheet = await createSheet(page, { ...big, options: quiet });
 		await sheet.tap('C6');
+		await sheet.expectSelected('C6');
 		await sheet.scroll({ left: 60, top: 40 });
 		await sheet.expectHandlesOn('C6');
 	});
