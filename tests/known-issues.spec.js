@@ -74,6 +74,7 @@ test.fail('5 メニューが出ていても、右下のハンドルをつかめ�
 });
 
 test.fail('6 指で表をスクロールしただけでは、メニューが出ない @touch', async ({ page }) => {
+	test.skip(process.env.JTE_SAFARI === 'ios', 'iPhoneシミュレータでは、指でスクロールしている間、テストからの命令が届かなくなる');
 	const sheet = await createSheet(page, scrolling);
 	const from = await center(sheet.cell('B9'));
 	await touch(page, line(from, { x: from.x, y: from.y - 120 }, 15));

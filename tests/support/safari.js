@@ -219,7 +219,9 @@ class SafariPage {
 			...rest.map((move) => ({ ...move, duration: step })),
 			{ type: 'pointerUp', button: 0 },
 		], 'touch');
-		// pointerUp だけでは指が離れないので、操作の終わりを伝える
+		// pointerUp だけでは指が離れないので、操作の終わりを伝える。
+		// 指を動かした直後に伝えると、safaridriver が止まることがあるので、少し待つ
+		if (!isTap) await sleep(150);
 		await this.session.command('DELETE', '/actions');
 	}
 
