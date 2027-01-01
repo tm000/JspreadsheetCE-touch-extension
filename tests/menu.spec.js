@@ -1,10 +1,20 @@
 // セルを選んだときに出るメニュー（contextMenuMode の3種類）
 const { test, expect, createSheet, table, tap, tapOutside } = require('./support/helpers');
 
-// タップしてからハンドルをつかむまでに、メニューが出てハンドルを隠さないようにする（known-issues.spec.js の5）
+// タップしたときのメニューと、ハンドルを離したときのメニューを取り違えないよう、ゆっくり出す
 const slow = { contextMenuShowDelay: 2000 };
 // アイコンの並びでの番号
 const ICON = { insertBefore: 0, insertAfter: 1, deleteRows: 2, copy: 4, close: 8 };
+
+test.afterEach(async ({ page }, info) => {
+	if (info.status === info.expectedStatus) return;
+	const out = await page.evaluate(() => {
+		const m = document.querySelector('#sheet1 .jss_contextmenu');
+		const w = window.sheets && window.sheets.sheet1[0];
+		return JSON.stringify({ dbg: window.dbg, cls: m.className, style: m.getAttribute('style'), n: m.children.length, disp: getComputedStyle(m).display, rect: m.getBoundingClientRect(), edition: !!(w && w.edition), sel: w && w.selectedCell, cur: !!window.jspreadsheet.current, focus: document.hasFocus(), vis: document.visibilityState, active: document.activeElement.outerHTML.slice(0, 80) }, null, 1);
+	}, null);
+	console.log('DIAG ' + info.title + '\n' + out);
+});
 
 test.describe('アイコンの並び（icon、既定） @touch', () => {
 	test('セルをタップすると、アイコンが横に並んで出る', async ({ page }) => {
@@ -17,6 +27,7 @@ test.describe('アイコンの並び（icon、既定） @touch', () => {
 		const first = await sheet.menuItem(0).boundingBox();
 		const last = await sheet.menuItem(ICON.close).boundingBox();
 		expect(Math.abs(first.y - last.y)).toBeLessThanOrEqual(1);
+		expect((await sheet.menu.boundingBox()).height).toBeCloseTo(46, 0);
 		await sheet.expectHandlesOn('B2');
 	});
 
@@ -28,6 +39,7 @@ test.describe('アイコンの並び（icon、既定） @touch', () => {
 		await expect.poll(() => sheet.firstColumn()).toEqual(['A1', '', 'A2', 'A3']);
 		await expect(sheet.menu).toBeHidden();
 
+		await page.waitForTimeout(500); // 続けて触れて、ダブルタップ（編集）にならないようにする
 		await sheet.tap('A1');
 		await sheet.expectMenuOnScreen();
 		await tap(page, sheet.menuItem(ICON.insertAfter));
@@ -73,6 +85,7 @@ test.describe('アイコンの並び（icon、既定） @touch', () => {
 			await sheet.expectMenuOnScreen();
 			await tap(page, sheet.menuItem(ICON.close));
 			await expect(sheet.menu).toBeHidden();
+			await page.waitForTimeout(500);
 		}
 	});
 });

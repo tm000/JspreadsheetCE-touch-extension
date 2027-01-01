@@ -1,5 +1,5 @@
 // スクロールや固定列、画面の回転のあとも、ハンドルが正しい位置に出るか
-const { test, expect, createSheet, table, tap, center, dragBy } = require('./support/helpers');
+const { test, expect, createSheet, table, tap, center, dragBy, scrollPage } = require('./support/helpers');
 
 const big = { data: table(10, 60), worksheet: { tableOverflow: true, tableWidth: '340px', tableHeight: '300px' } };
 const quiet = { contextMenuShowDelay: 60_000 };
@@ -20,6 +20,7 @@ test.describe('ハンドルの位置 @touch', () => {
 	test('選んだあとにスクロールしても、角から離れない', async ({ page }) => {
 		const sheet = await createSheet(page, { ...big, options: quiet });
 		await sheet.tap('C6');
+		await sheet.expectSelected('C6');
 		await sheet.scroll({ left: 60, top: 40 });
 		await sheet.expectHandlesOn('C6');
 	});
@@ -27,6 +28,7 @@ test.describe('ハンドルの位置 @touch', () => {
 	test('固定列（freezeColumns）のセルを選んで横にスクロールしても、角から離れない', async ({ page }) => {
 		const sheet = await createSheet(page, { ...big, worksheet: { ...big.worksheet, freezeColumns: 2 }, options: quiet });
 		await sheet.tap('A4');
+		await sheet.expectSelected('A4');
 		await sheet.scroll({ left: 200, top: 0 });
 		await sheet.expectHandlesOn('A4');
 	});
@@ -56,7 +58,7 @@ test.describe('ハンドルの位置 @touch', () => {
 
 	test('ページをスクロールしても、見出しが見えている間は、選んで広げられる', async ({ page }) => {
 		const sheet = await createSheet(page, { data: table(4, 60), options: quiet });
-		await page.evaluate(() => window.scrollTo(0, 40));
+		await scrollPage(page, 40);
 		await sheet.tap('B5');
 		await sheet.expectSelected('B5');
 		await sheet.expectHandlesOn('B5');

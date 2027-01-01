@@ -1,6 +1,9 @@
 // READMEの Options にある6つ（contextMenuMode の3種類の動きは menu.spec.js）
 const { test, expect, createSheet, tap, center, dragBy } = require('./support/helpers');
 
+/** 枠の太さ。画面の細かさに合わせて、1pxより少し細くなることがある */
+const borderWidth = (locator) => locator.evaluate((el) => parseFloat(getComputedStyle(el).borderTopWidth));
+
 test.describe('オプション @touch', () => {
 	test('既定の見た目: 白い30pxの丸に黒い枠、アイコンは32px', async ({ page }) => {
 		const sheet = await createSheet(page);
@@ -10,7 +13,7 @@ test.describe('オプション @touch', () => {
 			await expect(handle).toHaveCSS('height', '30px');
 			await expect(handle).toHaveCSS('background-color', 'rgb(255, 255, 255)');
 			await expect(handle).toHaveCSS('border-top-color', 'rgb(0, 0, 0)');
-			await expect(handle).toHaveCSS('border-top-width', '1px');
+			expect(await borderWidth(handle)).toBeCloseTo(1, 0);
 		}
 		await sheet.expectMenuOnScreen();
 		await expect(sheet.menuItem(4)).toHaveCSS('font-size', '32px');
@@ -21,7 +24,7 @@ test.describe('オプション @touch', () => {
 		await sheet.tap('B2');
 		await expect(sheet.bottomRight).toHaveCSS('background-color', 'rgb(255, 0, 0)');
 		await expect(sheet.bottomRight).toHaveCSS('border-top-color', 'rgb(0, 0, 255)');
-		await expect(sheet.bottomRight).toHaveCSS('border-top-width', '3px');
+		expect(await borderWidth(sheet.bottomRight)).toBeCloseTo(3, 0);
 	});
 
 	for (const handleSize of [20, 48]) {

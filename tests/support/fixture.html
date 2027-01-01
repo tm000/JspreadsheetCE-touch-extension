@@ -4,6 +4,19 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>jspreadsheet_touch_extension.js test page</title>
+	<script>
+		window.dbg = [];
+		const note = (t) => window.dbg.push(Math.round(performance.now()) + ' ' + t);
+		for (const t of ['touchstart','touchend','touchcancel','touchmove','mousedown','mouseup','click','dblclick','contextmenu','focus','blur','focusin','focusout','resize','scroll','visibilitychange','pagehide','pageshow','error','selectstart'])
+			window.addEventListener(t, (e) => note(t + ' ' + (e.target.id || e.target.className || e.target.nodeName || 'window') + (e.defaultPrevented ? ' PD' : '') + ' trusted=' + e.isTrusted + (e.message || '')), true);
+		for (const k of ['add', 'remove']) {
+			const f = DOMTokenList.prototype[k];
+			DOMTokenList.prototype[k] = function (...a) {
+				if (a.some((v) => /jcontextmenu-focus|^editor$/.test(v))) note('CLASS ' + k + ' ' + a + ' ' + new Error().stack.split('\n').slice(1, 7).map((l) => l.trim().replace(/http.*\//, '')).join(' < '));
+				return f.apply(this, a);
+			};
+		}
+	</script>
 	<script src="/node_modules/jspreadsheet-ce/dist/index.js"></script>
 	<script src="/node_modules/jsuites/dist/jsuites.js"></script>
 	<script src="/jspreadsheet_touch_extension.js"></script>

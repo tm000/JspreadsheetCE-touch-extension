@@ -29,28 +29,46 @@ async function openChrome() {
 	}
 }
 
-/** ブラウザをAndroidの中のChromeに置き換える */
+async function openPage() {
+	const browser = await openChrome();
+	const page = browser.contexts()[0].pages()[0];
+	const goto = page.goto.bind(page);
+	page.goto = (path) => goto(new URL(path, `http://localhost:${PORT}`).href);
+	page.rotate = async () => {
+		adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0');
+		adb('shell', 'settings', 'put', 'system', 'user_rotation', '1');
+		await page.waitForFunction(() => innerWidth > innerHeight);
+	};
+	console.log(`Chrome ${browser.version()} / Android ${adb('shell', 'getprop', 'ro.build.version.release')}`);
+	return { browser, page };
+}
+
+/**
+ * ブラウザをAndroidの中のChromeに置き換える。接続は使い回し、切れたら次のテストでつなぎ直す。
+ * つながらないという失敗は、test.fail と書いたテストの「失敗するのが期待どおり」に数えない。
+ */
 const fixtures = {
-	androidPage: [async ({}, use) => {
-		const browser = await openChrome();
-		const page = browser.contexts()[0].pages()[0];
-		const goto = page.goto.bind(page);
-		page.goto = (path) => goto(new URL(path, `http://localhost:${PORT}`).href);
-		page.rotate = async () => {
-			adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0');
-			adb('shell', 'settings', 'put', 'system', 'user_rotation', '1');
-			await page.waitForFunction(() => innerWidth > innerHeight);
-		};
-		console.log(`Chrome ${browser.version()} / Android ${adb('shell', 'getprop', 'ro.build.version.release')}`);
+	android: [async ({}, use) => {
+		const holder = {};
+		await use(holder);
+		if (holder.browser) await holder.browser.close();
+	}, { scope: 'worker', timeout: 60_000 }],
+	page: [async ({ android }, use, testInfo) => {
+		const { expectedStatus } = testInfo;
+		testInfo.expectedStatus = 'passed';
+		const alive = () => android.browser && android.browser.isConnected() && !android.page.isClosed();
+		if (!alive()) Object.assign(android, await openPage());
+		const { page } = android;
+		page.removeAllListeners('pageerror');
+		await page.goto('about:blank');
+		testInfo.expectedStatus = expectedStatus;
 		await use(page);
-		await browser.close();
-	}, { scope: 'worker', timeout: 180_000 }],
-	page: async ({ androidPage }, use) => {
-		androidPage.removeAllListeners('pageerror');
-		await androidPage.goto('about:blank');
-		await use(androidPage);
+		if (!alive()) {
+			testInfo.expectedStatus = 'passed';
+			throw new Error('テストの途中でChromeとの接続が切れた');
+		}
 		adb('shell', 'settings', 'put', 'system', 'user_rotation', '0');
-	},
+	}, { timeout: 180_000 }],
 };
 
 module.exports = { fixtures, openChrome, adb };

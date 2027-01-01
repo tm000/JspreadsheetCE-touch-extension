@@ -19,7 +19,9 @@ const test = (device ? base.extend(device.fixtures) : base).extend({
 	}, { auto: true }],
 });
 
+/** 要素の中央の座標。まだ出ていなければ、出るまで待つ */
 async function center(locator) {
+	await expect(locator).toBeVisible();
 	const box = await locator.boundingBox();
 	return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
@@ -38,6 +40,12 @@ async function dragBy(page, locator, dx, dy, steps = 20) {
 
 /** 表の外をタップする */
 const tapOutside = (page) => tap(page, page.locator('#outside'));
+
+/** ページを縦にスクロールし、画面が落ち着くまで待つ */
+async function scrollPage(page, top) {
+	await page.evaluate((y) => window.scrollTo(0, y), top);
+	await page.waitForTimeout(500);
+}
 
 /** 'B3' → { x: 1, y: 2 } */
 function coords(name) {
@@ -138,7 +146,7 @@ class Sheet {
 
 	async size(locator) {
 		const { width, height } = await locator.boundingBox();
-		return { width, height };
+		return { width: Math.round(width * 10) / 10, height: Math.round(height * 10) / 10 };
 	}
 
 	async expectSelected(expected) {
@@ -168,6 +176,13 @@ class Sheet {
 	/** メニューが画面からはみ出していないこと。幅の狭い画面では、jSuitesの枠線の分（2px）だけ出る */
 	async expectMenuOnScreen() {
 		await expect(this.menu).toBeVisible();
+		// 幅の狭い画面では、メニューが下からすべって出てくる。止まるまで待たないと、項目を押しそこなう
+		await expect.poll(async () => {
+			const before = await this.menu.boundingBox();
+			await this.page.waitForTimeout(100);
+			const after = await this.menu.boundingBox();
+			return !!before && !!after && before.x === after.x && before.y === after.y;
+		}, { message: 'メニューの動きが止まっている' }).toBe(true);
 		await expect.poll(async () => {
 			const box = await this.menu.boundingBox();
 			const view = await this.page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }));
@@ -182,22 +197,22 @@ const table = (columns, rows) => Array.from({ length: rows }, (_, y) => (
 const widths = (n, width = 80) => Array.from({ length: n }, () => ({ width }));
 
 /** テスト用のスプレッドシートを作る。関数を含む設定は、先に window.config に入れて useWindowConfig を付ける */
-async function createSpreadsheet(page, { id = 'sheet1', worksheets, options, config = {}, useWindowConfig, noPlugin } = {}) {
+async function createSpreadsheet(page, { id = 'sheet1', worksheets, options, config = {}, useWindowConfig } = {}) {
 	if (!page.url().includes('/fixture.html')) {
 		await page.goto('/tests/support/fixture.html');
 	}
-	await page.evaluate(async ({ id, worksheets, options, config, useWindowConfig, noPlugin }) => {
+	await page.evaluate(async ({ id, worksheets, options, config, useWindowConfig }) => {
 		const before = jspreadsheet.spreadsheet.length;
 		window.sheets = window.sheets || {};
 		window.sheets[id] = jspreadsheet(document.getElementById(id), {
 			...(useWindowConfig ? window.config : config),
 			worksheets,
-			plugins: noPlugin ? {} : { touchPlugin: touchPlugin.plugin(options) },
+			plugins: { touchPlugin: touchPlugin.plugin(options) },
 		});
 		while (jspreadsheet.spreadsheet.length === before) {
 			await new Promise((resolve) => setTimeout(resolve, 5));
 		}
-	}, { id, worksheets, options, config, useWindowConfig, noPlugin });
+	}, { id, worksheets, options, config, useWindowConfig });
 	return worksheets.map((_, i) => new Sheet(page, id, i));
 }
 
@@ -211,5 +226,5 @@ async function createSheet(page, { data = table(4, 6), columns, worksheet = {}, 
 }
 
 module.exports = {
-	test, expect, Sheet, createSheet, createSpreadsheet, table, widths, center, touch, line, tap, tapOutside, longPress, dragBy,
+	test, expect, Sheet, createSheet, createSpreadsheet, table, widths, center, touch, line, tap, tapOutside, longPress, dragBy, scrollPage,
 };

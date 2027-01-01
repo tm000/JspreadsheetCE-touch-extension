@@ -24,7 +24,7 @@ test('sample.html が開き、マウスで選べる @mouse', async ({ page }) =>
 });
 
 test('手で確かめるためのページ（manual.html）が開き、操作が記録される @touch', async ({ page }) => {
-	await page.goto('/tests/manual.html');
+	await page.goto('/manual.local.html');
 	await tap(page, page.locator('#icon tbody td[data-x="1"][data-y="1"]'));
 	await expect(page.locator('#icon #selHandleBR')).toBeVisible();
 	await expect(page.locator('#log')).toContainText('touchstart');

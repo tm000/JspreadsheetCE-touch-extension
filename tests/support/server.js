@@ -28,6 +28,12 @@ http.createServer((req, res) => {
 		res.end(toLocal(fs.readFileSync(path.join(root, 'sample.html'), 'utf8')));
 		return;
 	}
+	// インターネットにつながりにくいときにテストが止まらないよう、アイコンの字体だけを除いたもの
+	if (pathname === '/manual.local.html') {
+		res.writeHead(200, { 'Content-Type': types['.html'] });
+		res.end(toLocal(fs.readFileSync(path.join(root, 'tests/manual.html'), 'utf8')));
+		return;
+	}
 	const file = path.join(root, pathname);
 	// .git など、名前が「.」で始まるものは見せない
 	if (!file.startsWith(root + path.sep) || path.relative(root, file).split(path.sep).some((p) => p.startsWith('.'))) {
