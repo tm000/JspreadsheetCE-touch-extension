@@ -1,7 +1,7 @@
 // 1つのスプレッドシートに複数のシート、1つのページに複数のスプレッドシート
 const { test, expect, createSpreadsheet, table, widths, tap } = require('./support/helpers');
 
-// 右下のハンドルがメニューの下に隠れないようにする（known-issues.spec.js の5）
+// タップしたときのメニューと、ハンドルを離したときのメニューを取り違えないよう、ゆっくり出す
 const slow = { contextMenuShowDelay: 2000 };
 const small = () => ({ data: table(4, 4), columns: widths(4) });
 

@@ -96,18 +96,29 @@ test('画面の上で表を指ではじくと、表がスクロールする @tou
 	await expect.poll(() => sheet.content.evaluate((el) => el.scrollTop)).toBeGreaterThan(50);
 });
 
-test.fail('19 列の見出しを長押しして出るアイコンが、画面に収まる @touch', async ({ page }) => {
+test('列の見出しを長押しして出るアイコンが、画面に収まる（直した不具合の19） @touch', async ({ page }) => {
 	const sheet = await createSheet(page);
 	await longPress(sheet.column('C'));
 	await sheet.expectMenuOnScreen();
+	await expect(sheet.menuItem(10)).toHaveText('close');
 });
 
-// Androidでは、拡張機能がなくても長押しでメニューが開く（known-issues.spec.js の7）
-test.fail('7 長押しして編集を始めたとき、メニューが重ならず、指を離しても編集が続く @touch', async ({ page }) => {
+test('選んであるセルを長押しすると、メニューは消えて編集だけが残る（直した不具合の7） @touch', async ({ page }) => {
+	const sheet = await createSheet(page);
+	await tap(sheet.cell('B2'));
+	await sheet.expectMenuOnScreen();
+	await page.waitForTimeout(1000);
+	await longPress(sheet.cell('B2'));
+	await page.waitForTimeout(700);
+	expect([await sheet.isEditing(), await sheet.menu.boundingBox()]).toEqual([true, null]);
+});
+
+// 選んでいないセルの長押しは、Android自身がメニューを開き、Jspreadsheetは編集を始めない。拡張機能がなくても同じ
+test('選んでいないセルを長押しすると、メニューだけが出る @touch', async ({ page }) => {
 	const sheet = await createSheet(page);
 	await longPress(sheet.cell('B2'));
-	await page.waitForTimeout(500);
-	expect([await sheet.isEditing(), await sheet.menu.boundingBox()]).toEqual([true, null]);
+	await sheet.expectMenuOnScreen();
+	expect(await sheet.isEditing()).toBe(false);
 });
 
 test.afterEach(async ({}, testInfo) => {

@@ -45,7 +45,7 @@ async function openPage() {
 
 /**
  * ブラウザをAndroidの中のChromeに置き換える。接続は使い回し、切れたら次のテストでつなぎ直す。
- * つながらないという失敗は、known-issues.spec.js の「失敗するのが期待どおり」に数えない。
+ * つながらないという失敗は、test.fail と書いたテストの「失敗するのが期待どおり」に数えない。
  */
 const fixtures = {
 	android: [async ({}, use) => {

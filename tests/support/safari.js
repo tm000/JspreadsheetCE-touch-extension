@@ -319,7 +319,7 @@ const expect = new Proxy(baseExpect, {
 
 /**
  * page をSafariに置き換える。Safariとの接続は使い回し、途中で止まったら次のテストでつなぎ直す。
- * つながらない、止まったという失敗は、known-issues.spec.js の「失敗するのが期待どおり」に数えない。
+ * つながらない、止まったという失敗は、test.fail と書いたテストの「失敗するのが期待どおり」に数えない。
  */
 const fixtures = {
 	safari: [async ({}, use) => {

@@ -1,7 +1,7 @@
 // セルを選んだときに出るメニュー（contextMenuMode の3種類）
 const { test, expect, createSheet, table, tap, tapOutside } = require('./support/helpers');
 
-// タップしてからハンドルをつかむまでに、メニューが出てハンドルを隠さないようにする（known-issues.spec.js の5）
+// タップしたときのメニューと、ハンドルを離したときのメニューを取り違えないよう、ゆっくり出す
 const slow = { contextMenuShowDelay: 2000 };
 // アイコンの並びでの番号
 const ICON = { insertBefore: 0, insertAfter: 1, deleteRows: 2, copy: 4, close: 8 };
@@ -17,6 +17,7 @@ test.describe('アイコンの並び（icon、既定） @touch', () => {
 		const first = await sheet.menuItem(0).boundingBox();
 		const last = await sheet.menuItem(ICON.close).boundingBox();
 		expect(Math.abs(first.y - last.y)).toBeLessThanOrEqual(1);
+		expect((await sheet.menu.boundingBox()).height).toBeCloseTo(46, 0);
 		await sheet.expectHandlesOn('B2');
 	});
 

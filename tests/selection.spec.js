@@ -1,7 +1,7 @@
 // セルの選択と、選択範囲を変える2つのハンドル
 const { test, expect, createSheet: create, table, tapOutside, longPress, dragBy } = require('./support/helpers');
 
-// 右下のハンドルはメニューの下に隠れることがある（known-issues.spec.js の5）ので、メニューが出ないようにしておく
+// メニューが関係ないテストなので、出ないようにしておく
 const createSheet = (page, settings) => create(page, { options: { contextMenuShowDelay: 60_000 }, ...settings });
 
 test.describe('選択とハンドル @touch', () => {
