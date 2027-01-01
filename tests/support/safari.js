@@ -216,6 +216,8 @@ class SafariPage {
 	async touch(points, { hold, step }) {
 		const isTap = points.length === 1 && hold < 500;
 		// iPhoneシミュレータでは、画面の左上ではなくページの左上から数えた位置が押される
+		const releases = () => window.received.filter((line) => /touch(end|cancel)/.test(line)).length;
+		const released = await this.run(releases);
 		const scroll = await this.run((tapping) => {
 			window.tapping = tapping;
 			return { x: window.scrollX, y: window.scrollY };
@@ -232,6 +234,8 @@ class SafariPage {
 		// 指を動かした直後に伝えると、safaridriver が止まることがあるので、少し待つ
 		if (!isTap) await sleep(150);
 		await this.session.command('DELETE', '/actions');
+		// シミュレータが遅いと、指を離した合図が何秒も遅れて届くことがあるので、届くまで待つ
+		for (let i = 0; i < 100 && await this.run(releases) === released; i++) await sleep(150);
 	}
 
 	async screenshot() {
