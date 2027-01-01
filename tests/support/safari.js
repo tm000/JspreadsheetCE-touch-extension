@@ -126,6 +126,15 @@ class SafariPage {
 			window.pageErrors = [];
 			window.addEventListener('error', (e) => window.pageErrors.push(e.message));
 			window.addEventListener('unhandledrejection', (e) => window.pageErrors.push(String(e.reason)));
+			// 失敗したときに原因を調べられるよう、届いた操作を残しておく
+			window.received = [];
+			['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'contextmenu', 'scroll'].forEach((type) => {
+				window.addEventListener(type, (e) => {
+					const point = e.changedTouches ? e.changedTouches[0] : e;
+					const where = point.clientX === undefined ? '' : `(${Math.round(point.clientX)},${Math.round(point.clientY)})`;
+					window.received.push(`${Math.round(performance.now())} ${type}${where} ${e.target.id || e.target.className || e.target.nodeName}`);
+				}, true);
+			});
 			// Macが遅いと、すぐ離したつもりのタップが0.5秒を超え、Jspreadsheetの長押し（編集）になる。
 			// タップのあいだは長押しの時計だけを遅らせる。拡張機能がメニューを出す時計は、そのままにする
 			const { setTimeout } = window;
@@ -344,6 +353,7 @@ const fixtures = {
 			throw new Error('テストの途中でSafariが止まった');
 		}
 		if (testInfo.status !== testInfo.expectedStatus) {
+			console.log((await page.run(() => window.received.slice(-40))).join('\n'));
 			await testInfo.attach('screenshot', { body: await page.screenshot(), contentType: 'image/png' });
 		}
 	}, { timeout: 600_000 }],

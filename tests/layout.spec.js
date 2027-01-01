@@ -28,6 +28,7 @@ test.describe('ハンドルの位置 @touch', () => {
 	test('固定列（freezeColumns）のセルを選んで横にスクロールしても、角から離れない', async ({ page }) => {
 		const sheet = await createSheet(page, { ...big, worksheet: { ...big.worksheet, freezeColumns: 2 }, options: quiet });
 		await sheet.tap('A4');
+		await sheet.expectSelected('A4');
 		await sheet.scroll({ left: 200, top: 0 });
 		await sheet.expectHandlesOn('A4');
 	});
