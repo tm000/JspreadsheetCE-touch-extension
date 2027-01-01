@@ -312,10 +312,11 @@ function expectLocator(locator, negate = false) {
 		result[name] = async (...args) => {
 			const [read, matches] = matcher(locator, ...args);
 			const deadline = Date.now() + 5000;
-			for (;;) {
+			// シミュレータが遅れると、1回読むだけで5秒を超えることがある。時間だけで打ち切らず、10回は読む
+			for (let reads = 1; ; reads++) {
 				const actual = await read();
 				if (!!matches(actual) !== negate) return;
-				if (Date.now() > deadline) {
+				if (Date.now() > deadline && reads >= 10) {
 					throw new Error(`${locator.steps.join(' > ')} が期待と違います: ${negate ? 'not.' : ''}${name}(${args.map(String).join(', ')})\n実際の値: ${JSON.stringify(actual)}`);
 				}
 				await sleep(100);
