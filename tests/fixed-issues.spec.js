@@ -294,3 +294,22 @@ test('20 画面の下のほうで「･･･」を押して開いたメニュ�
 	await expect(sheet.menuItem(0)).toHaveText('Insert a new row before');
 	await sheet.expectMenuOnScreen();
 });
+
+test('21 動きの遅い端末で、タップのマウスのイベントがメニューのあとに届いても、メニューは閉じない @mouse', async ({ page }) => {
+	test.skip(!!process.env.JTE_SAFARI, 'MacのSafariには、指のイベントを作る手段がない');
+	const sheet = await createSheet(page);
+	const { x, y } = await center(sheet.cell('B2'));
+	await page.evaluate(([x, y]) => {
+		const target = document.elementFromPoint(x, y);
+		const touch = new Touch({ identifier: 1, target, clientX: x, clientY: y, pageX: x, pageY: y });
+		const fire = (type, touches) => target.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches, targetTouches: touches, changedTouches: [touch] }));
+		fire('touchstart', [touch]);
+		setTimeout(() => fire('touchend', []), 50);
+	}, [x, y]);
+	await sheet.expectMenuOnScreen();
+	await page.mouse.click(x, y);
+	await sheet.expectMenuOnScreen();
+	await page.waitForTimeout(700);
+	await sheet.expectMenuOnScreen();
+	await sheet.expectSelected('B2');
+});

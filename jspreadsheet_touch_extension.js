@@ -13,7 +13,7 @@ var touchPlugin = (() => {
 	// Define variables to control the state
 	var orginx, orginy;
 	var jexcelCurrent, isTouch = false;
-	var isFingerDown = false, touchStartX, touchStartY, pendingMenu = null;
+	var isFingerDown = false, touchStartX, touchStartY, pendingMenu = null, tapMenu = null, isClosingByTap = false;
 	const RESIZE_HANDLE_BASE_SIZE = 30;
 	// Finger movement (px) up to which a touch is still regarded as a tap
 	const TAP_TOLERANCE = 10;
@@ -155,6 +155,7 @@ var touchPlugin = (() => {
 				jexcel.timeControl_tex = null;
 			}
 			pendingMenu = null;
+			tapMenu = null;
 		}
 
 		// Place the context menu near the specified position, inside the screen and away from the selection handles
@@ -215,11 +216,12 @@ var touchPlugin = (() => {
 				clearMenuTimer();
 				jexcel.timeControl_tex = setTimeout(function() {
 					jexcel.timeControl_tex = null;
+					tapMenu = () => openContextMenu(ws, e, x, y);
 					if (isFingerDown) {
 						// A long tap starts editing. If it doesn't, the menu is opened when the finger is released.
-						pendingMenu = () => openContextMenu(ws, e, x, y);
+						pendingMenu = tapMenu;
 					} else {
-						openContextMenu(ws, e, x, y);
+						tapMenu();
 					}
 				}, options.contextMenuShowDelay);
 			}
@@ -453,12 +455,16 @@ var touchPlugin = (() => {
 				if (!isTouch) {
 					hideHandles();
 				}
+				// On a slow device, the mouse events of a tap arrive after the menu is opened, and Jspreadsheet closes the menu
+				isClosingByTap = !!(isTouch && tapMenu && ws.parent.contextMenu && ws.parent.contextMenu.contextmenu.isOpened());
 			});
 			ws.content.addEventListener("mouseup", (e) => {
 				if (isTouch && jexcel.current && !jexcel.current.edition) {
 					showSelectionHandle();
 					showResizeHandle();
+					if (isClosingByTap && tapMenu && !ws.parent.contextMenu.contextmenu.isOpened()) tapMenu();
 				}
+				isClosingByTap = false;
 				isTouch = false;
 			});
 			ws.content.addEventListener("scroll", updateHandles);
